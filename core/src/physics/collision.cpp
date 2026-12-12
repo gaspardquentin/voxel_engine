@@ -1,7 +1,7 @@
-#include "voxel_engine/collision.h"
+#include "voxel_engine/physics/collision.h"
 #include <cmath>
 
-namespace voxeng::collision {
+namespace voxeng::physics {
 
 bool isColliding(const WorldCoord &pos, const Vec3f &size, const std::function<bool (Vec3i)>& isSolid) {
     int x_min = (int)std::floor(pos.x); int x_max = (int)std::floor(pos.x + size.x - EPSILON);

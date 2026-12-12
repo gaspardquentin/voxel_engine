@@ -7,12 +7,14 @@
 #include "rendering/passes/gl_entity_render_pass.h"
 #include "rendering/render_pipeline.h"
 #include "voxel_engine/chat_history.h"
-#include "voxel_engine/collision.h"
 #include "voxel_engine/math_utils.h"
 #include "voxel_engine/message.h"
 #include "voxel_engine/network/client_event.h"
 #include "voxel_engine/network/i_client_connection.h"
 #include "voxel_engine/network/server_request.h"
+#include "player_state.h"
+#include "voxel_engine/physics/physics.h"
+#include "voxel_engine/player.h"
 #include "voxel_engine/types.h"
 #include "voxel_engine/user.h"
 #include <GLFW/glfw3.h>
@@ -34,6 +36,7 @@ public:
     network::IClientConnection& m_connection;
     ClientConfig& m_config;
     std::optional<Camera> m_camera;
+    std::optional<PlayerState> m_player;
     ShaderManager m_shader_manager;
     RenderPipeline m_render_pipeline;
     std::optional<ClientWorld> m_world;
@@ -200,29 +203,66 @@ float Client::getPlayerSpeed() const {
     return m_impl->m_camera->getMovementSpeed();
 }
 
-void Client::movePlayer(Movement mov, float delta_time) {
-    if (!m_impl->m_camera.has_value() || !m_impl->m_world.has_value()) {
+void Client::movePlayer(Movement mov) {
+    if (!m_impl->m_player.has_value()) {
         return;
     }
 
-    const ClientWorld& world = *m_impl->m_world;
-    auto isSolid = [&world](Vec3i block) { return world.isSolidAt(block); };
+    PlayerInput& input = m_impl->m_player->input;
+    switch (mov) {
+        case FORWARD:  input.forward += 1.0f; break;
+        case BACKWARD: input.forward -= 1.0f; break;
+        case RIGHT:    input.strafe += 1.0f; break;
+        case LEFT:     input.strafe -= 1.0f; break;
+        case UP:       input.vertical += 1.0f; break;
+        case DOWN:     input.vertical -= 1.0f; break;
+    }
+}
 
+void Client::updatePlayer(float delta_time) {
+    if (!m_impl->m_player.has_value() || !m_impl->m_camera.has_value() || !m_impl->m_world.has_value()) {
+        return;
+    }
+
+    PlayerState& player = *m_impl->m_player;
     Camera& camera = *m_impl->m_camera;
-    Vec3f pos = camera.getPos();
-    const Vec3f delta = camera.getMovementDelta(mov, delta_time);
+    const PlayerInput input = player.input;
+    player.input = PlayerInput{};
 
-    // check each axis separately so the player can slide along walls instead of stopping
-    for (int axis = 0; axis < 3; ++axis) {
-        Vec3f next = pos;
-        next[axis] += delta[axis];
-        if (!collision::isColliding(next - collision::PLAYER_EYE_OFFSET, collision::PLAYER_SIZE, isSolid)) {
-            pos = next;
+    const Vec3f dir = camera.getMoveDirection(input.forward, input.strafe, input.vertical, !player.fly_mode);
+
+    const float speed = camera.getMovementSpeed();
+    if (player.fly_mode) {
+        player.body.vel = dir * speed;
+    } else {
+        player.body.vel.x = dir.x * speed;
+        player.body.vel.z = dir.z * speed;
+        if (input.vertical > 0.0f) {
+            physics::jump(player.body, PLAYER_JUMP_HEIGHT);
         }
     }
 
-    camera.setPos(pos);
-    m_impl->m_position_dirty = true;
+    const ClientWorld& world = *m_impl->m_world;
+    physics::PhysicsCtx ctx{[&world](Vec3i block) { return world.isSolidAt(block); }};
+
+    const WorldCoord old_pos = player.pos;
+    physics::step(player.pos, player.body, PLAYER_SIZE, delta_time, ctx);
+
+    camera.setPos(player.pos + PLAYER_EYE_OFFSET);
+    if (!(player.pos == old_pos)) {
+        m_impl->m_position_dirty = true;
+    }
+}
+
+void Client::toggleFlyMode() {
+    if (!m_impl->m_player.has_value()) {
+        return;
+    }
+
+    PlayerState& player = *m_impl->m_player;
+    player.fly_mode = !player.fly_mode;
+    player.body.gravity = !player.fly_mode;
+    player.body.vel = Vec3f();
 }
 
 
@@ -271,6 +311,7 @@ void Client::saveWorld() {
 void Client::leaveWorld() {
     m_impl->m_world.reset();
     m_impl->m_camera.reset();
+    m_impl->m_player.reset();
     m_impl->m_position_dirty = false;
 }
 
@@ -315,6 +356,8 @@ const VoxelType *Client::getWorldVoxelType(VoxelID vid) const {
 
 void Client::handleEvent(network::WorldLoadEvent& event) {
     m_impl->m_camera.emplace(event.spawn_pos, m_impl->m_config.width, m_impl->m_config.height);
+    m_impl->m_player.emplace();
+    m_impl->m_player->pos = event.spawn_pos - PLAYER_EYE_OFFSET;
 
     m_impl->m_world.reset();
     m_impl->m_world.emplace(event.voxel_types, m_impl->m_render_distance);
@@ -394,6 +437,16 @@ void Client::handleEvent(const network::EntityDespawnEvent& event) {
     }
 
     m_impl->m_world->despawnEntity(event.entity_id);
+}
+
+void Client::handleEvent(const network::PlayerPositionCorrectionEvent& event) {
+    if (!m_impl->m_camera.has_value() || !m_impl->m_player.has_value()) {
+        return;
+    }
+
+    m_impl->m_player->pos = event.position - PLAYER_EYE_OFFSET;
+    m_impl->m_player->body.vel = Vec3f();
+    m_impl->m_camera->setPos(event.position);
 }
 
 

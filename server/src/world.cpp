@@ -217,6 +217,16 @@ const VoxelType& World::getVoxel(WorldCoord pos) const {
     return chunk.getVoxel(chunk_pos);
 }
 
+bool World::isSolidAt(Vec3i pos) const {
+    WorldCoord wpos(pos);
+    auto it = m_impl->m_chunks.find(voxeng::getChunkId(wpos));
+    if (it == m_impl->m_chunks.end()) {
+        return true;
+    }
+    const Chunk& chunk = it->second;
+    return chunk.getVoxel(chunk.getChunkPosFromWorld(wpos)).isSolid();
+}
+
 const std::unordered_map<ChunkID, Chunk>& World::getChunks() const {
     return m_impl->m_chunks;
 }

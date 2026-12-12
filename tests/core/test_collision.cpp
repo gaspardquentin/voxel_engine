@@ -1,8 +1,8 @@
 #include <gtest/gtest.h>
-#include "voxel_engine/collision.h"
+#include "voxel_engine/physics/collision.h"
 
 using namespace voxeng;
-using collision::isColliding;
+using physics::isColliding;
 
 // Solid ground: every voxel with y < 0 (top surface at y = 0).
 static const auto FLOOR = [](Vec3i p) { return p.y < 0; };

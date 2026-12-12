@@ -80,7 +80,11 @@ public:
     void setPlayerSpeed(float speed);
     float getPlayerSpeed() const;
 
-    void movePlayer(Movement mov, float delta_time);
+    /// registers a movement input for the current frame (applied by updatePlayer).
+    void movePlayer(Movement mov);
+    /// advances the player physics (gravity, collisions). Call once per frame, after the inputs.
+    void updatePlayer(float delta_time);
+    void toggleFlyMode();
     void placeVoxel(uint8_t max_reach, VoxelID voxel);
     void removeVoxel(uint8_t max_reach);
 
@@ -119,6 +123,7 @@ public:
     void handleEvent(const network::EntitySpawnEvent& event);
     void handleEvent(const network::EntityUpdateEvent& event);
     void handleEvent(const network::EntityDespawnEvent& event);
+    void handleEvent(const network::PlayerPositionCorrectionEvent& event);
 
     void render();
     void update();

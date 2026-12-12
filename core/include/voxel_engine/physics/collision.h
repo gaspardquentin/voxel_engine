@@ -4,14 +4,9 @@
 #include "voxel_engine/math_utils.h"
 #include "voxel_engine/types.h"
 #include <functional>
-namespace voxeng::collision {
+namespace voxeng::physics {
 
 constexpr float EPSILON = 1e-4f;
-
-/// Player bounding box size. The box's min corner is at the feet.
-constexpr Vec3f PLAYER_SIZE{0.6f, 1.8f, 0.6f};
-/// Eye position relative to the min corner of the player's box.
-constexpr Vec3f PLAYER_EYE_OFFSET{0.3f, 1.6f, 0.3f};
 
 /**
 * @brief Returns whether the entity at position pos is colliding with some blocks in the world.

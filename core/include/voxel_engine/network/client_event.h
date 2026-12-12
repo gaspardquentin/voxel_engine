@@ -89,6 +89,11 @@ struct EntityDespawnEvent {
     EntityID entity_id;
 };
 
+// Sent when the server rejects a PlayerPositionRequest: the client must go back to this position.
+struct PlayerPositionCorrectionEvent {
+    WorldCoord position;
+};
+
 using ClientEvent = std::variant<
     WorldLoadEvent,
     ChunkDataEvent,
@@ -101,7 +106,8 @@ using ClientEvent = std::variant<
     ChatHistoryEvent,
     EntitySpawnEvent,
     EntityUpdateEvent,
-    EntityDespawnEvent
+    EntityDespawnEvent,
+    PlayerPositionCorrectionEvent
 >;
 
 }

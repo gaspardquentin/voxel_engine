@@ -92,21 +92,19 @@ public:
     return m_movement_speed;
   }
 
-  Vec3f getMovementDelta(Movement mov, float deltaTime) const {
-    float velocity = m_movement_speed * deltaTime;
-    switch (mov) {
-      case FORWARD:  return m_front * velocity;
-      case BACKWARD: return m_front * -velocity;
-      case LEFT:     return m_right * -velocity;
-      case RIGHT:    return m_right * velocity;
-      case UP:       return m_up * velocity;
-      case DOWN:     return m_up * -velocity;
+  /// direction (length 1, or zero when there is no input) for the given input, each between -1 and 1.
+  /// flat: walking, the pitch is ignored and vertical is not used. Otherwise (flying) it follows the camera.
+  Vec3f getMoveDirection(float forward, float strafe, float vertical, bool flat) const {
+    Vec3f front = m_front;
+    if (flat) {
+      front.y = 0.0f;
     }
-    return Vec3f();
-  }
 
-  void processMovement(Movement mov, float deltaTime) {
-    m_pos += getMovementDelta(mov, deltaTime);
+    Vec3f dir = Vec3f::normalize(front) * forward + m_right * strafe;
+    if (!flat) {
+      dir += m_world_up * vertical;
+    }
+    return Vec3f::normalize(dir);
   }
 
   void setPos(const Vec3f& pos) {
