@@ -3,6 +3,8 @@
 #include "voxel_engine/message.h"
 #include "voxel_engine/network/client_event.h"
 #include "voxel_engine/network/server_request.h"
+#include "voxel_engine/physics/collision.h"
+#include "voxel_engine/player.h"
 #include "voxel_engine/save_format.h"
 #include "voxel_engine/server/chat.h"
 #include "voxel_engine/server/commands.h"
@@ -116,6 +118,19 @@ void Server::handleRequest(const network::PlayerPositionRequest& req) {
         return;
     }
 
+
+    //TODO: sanity check on the player position request for collisions
+    auto player_pos = m_impl->m_world->getRegistry().get<Position>(it->second).pos;
+    //TODO: check wether the movement is realistic (not too fast, no teleport or have the right to...)
+
+
+    const World& world = *m_impl->m_world;
+    auto isSolid = [&world](Vec3i block) { return world.isSolidAt(block); };
+    if (physics::isColliding(req.position - PLAYER_EYE_OFFSET, PLAYER_SIZE, isSolid)) {
+        // Rejected: send the player back to its last accepted position.
+        m_impl->m_connection.pushEvent(network::PlayerPositionCorrectionEvent{player_pos});
+        return;
+    }
     m_impl->m_world->getRegistry().get<Position>(it->second).pos = req.position;
 }
 

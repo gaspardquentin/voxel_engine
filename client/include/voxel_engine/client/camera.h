@@ -92,33 +92,23 @@ public:
     return m_movement_speed;
   }
 
-  void processMovement(Movement mov, float deltaTime) {
-    float velocity = m_movement_speed * deltaTime;
-    switch (mov) {
-      case FORWARD: {
-        m_pos += m_front * velocity;
-        break;
-      }
-      case BACKWARD: {
-        m_pos -= m_front * velocity;
-        break;
-      }
-      case LEFT: {
-        m_pos -= m_right * velocity;
-        break;
-      }
-      case RIGHT: {
-        m_pos += m_right * velocity;
-        break;
-      }
-      case UP: {
-        m_pos += m_up * velocity;
-        break;
-      }
-      case DOWN: {
-        m_pos -= m_up * velocity;
-      }
+  /// direction (length 1, or zero when there is no input) for the given input, each between -1 and 1.
+  /// flat: walking, the pitch is ignored and vertical is not used. Otherwise (flying) it follows the camera.
+  Vec3f getMoveDirection(float forward, float strafe, float vertical, bool flat) const {
+    Vec3f front = m_front;
+    if (flat) {
+      front.y = 0.0f;
     }
+
+    Vec3f dir = Vec3f::normalize(front) * forward + m_right * strafe;
+    if (!flat) {
+      dir += m_world_up * vertical;
+    }
+    return Vec3f::normalize(dir);
+  }
+
+  void setPos(const Vec3f& pos) {
+    m_pos = pos;
   }
 
   void processEulerMovement(float xoffset, float yoffset, bool constrain_pitch = true)

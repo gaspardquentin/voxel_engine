@@ -30,15 +30,17 @@ enum Direction {EAST, WEST, NORTH, SOUTH};
 
 class World {
 public:
-    // Important : the id 0 should imperatively be for AIR
+    /// Important : the id 0 should imperatively be for AIR
     void setVoxelTypes(std::vector<VoxelType> voxel_types);
 
     const std::vector<VoxelType>& getVoxelTypes() const;
     const VoxelType& getVoxelType(VoxelID vid) const;
 
-    // returns old voxel value
+    /// returns old voxel value
     VoxelID setVoxel(WorldCoord pos, VoxelID new_voxel);
     const VoxelType& getVoxel(WorldCoord pos) const;
+    /// Whether the voxel at pos is solid. Voxels in unloaded chunks are considered solid.
+    bool isSolidAt(Vec3i pos) const;
 
     const std::unordered_map<ChunkID, Chunk>& getChunks() const;
     const Chunk *tryGetChunk(ChunkID cid) const;

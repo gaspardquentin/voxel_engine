@@ -77,24 +77,32 @@ void mouse_button_callback(GLFWwindow*, int button, int action, int) {
 }
 
 
-void processInput(GLFWwindow *window, App& app, voxeng::client::Client& client, float deltaTime) {
+void processInput(GLFWwindow *window, App& app, voxeng::client::Client& client) {
     static bool eWasDown = false;
+    static bool fWasDown = false;
     static bool escapeWasDown = false;
     static bool ctrlWasDown = false;
 
     if (!app.isPaused()) {
         if (glfwGetKey(window, GLFW_KEY_W) == GLFW_PRESS)
-            client.movePlayer(voxeng::client::FORWARD, deltaTime);
+            client.movePlayer(voxeng::client::FORWARD);
         if (glfwGetKey(window, GLFW_KEY_S) == GLFW_PRESS)
-            client.movePlayer(voxeng::client::BACKWARD, deltaTime);
+            client.movePlayer(voxeng::client::BACKWARD);
         if (glfwGetKey(window, GLFW_KEY_A) == GLFW_PRESS)
-            client.movePlayer(voxeng::client::LEFT, deltaTime);
+            client.movePlayer(voxeng::client::LEFT);
         if (glfwGetKey(window, GLFW_KEY_D) == GLFW_PRESS)
-            client.movePlayer(voxeng::client::RIGHT, deltaTime);
+            client.movePlayer(voxeng::client::RIGHT);
         if (glfwGetKey(window, GLFW_KEY_SPACE) == GLFW_PRESS)
-            client.movePlayer(voxeng::client::UP, deltaTime);
+            client.movePlayer(voxeng::client::UP);
         if (glfwGetKey(window, GLFW_KEY_LEFT_SHIFT) == GLFW_PRESS)
-            client.movePlayer(voxeng::client::DOWN, deltaTime);
+            client.movePlayer(voxeng::client::DOWN);
+
+        // F key event (toggle fly mode)
+        bool fIsDown = glfwGetKey(window, GLFW_KEY_F) == GLFW_PRESS;
+        if (fIsDown && !fWasDown) {
+            client.toggleFlyMode();
+        }
+        fWasDown = fIsDown;
     }
 
     // Escape key event (pause mode)
@@ -256,7 +264,8 @@ int main() {
 
         deltaTime = currentFrame - lastFrame;
         lastFrame = currentFrame;
-        processInput(window, app, client, deltaTime);
+        processInput(window, app, client);
+        client.updatePlayer(deltaTime);
         app.update(client);
 
         switch (app.getState()) {
