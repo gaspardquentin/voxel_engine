@@ -16,9 +16,9 @@ inline CommandHandler console_log = [](const std::vector<std::string>& args, Com
     std::cout << std::endl;
 };
 
+
 inline CommandHandler cow = [](const std::vector<std::string>&, CommandContext& ctx) {
-    //TODO: replace this hardcoded positions with the current player pos
-    auto cow = ctx.world.spawnEntity("cow", {0.0f, 15.0f, 0.0f});
+    auto cow = ctx.world.spawnEntity("cow", ctx.playerPosition().value_or({20.0f, 12.0f, 20.0f}));
     ctx.world.getRegistry().emplace<Velocity>(cow, Velocity{{10.0f, 0.0f, 0.0f}});
     ctx.log("Cow placed !!");
 };

@@ -1,6 +1,5 @@
 #include "voxel_engine/server/world.h"
 #include "entt/entity/fwd.hpp"
-#include "voxel_engine/callbacks.h"
 #include "voxel_engine/chunk.h"
 #include "voxel_engine/math_utils.h"
 #include "voxel_engine/network/client_event.h"
@@ -13,7 +12,6 @@
 #include "voxel_engine/voxel_types.h"
 #include "voxel_engine/world_coords.h"
 #include <algorithm>
-#include <cmath>
 #include <cstdint>
 #include <iostream>
 #include <memory>
@@ -308,7 +306,7 @@ const entt::registry& World::getRegistry() const {
     return m_impl->m_registry;
 }
 
-entt::entity World::spawnEntity(std::string model_name, WorldCoord spawn_pos) {
+entt::handle World::spawnEntity(std::string model_name, WorldCoord spawn_pos) {
     auto ent = m_impl->m_registry.create();
 
     m_impl->m_registry.emplace<Model>(ent, model_name);
@@ -320,8 +318,9 @@ entt::entity World::spawnEntity(std::string model_name, WorldCoord spawn_pos) {
         spawn_pos
     });
 
-    return ent;
+    return {m_impl->m_registry, ent};
 }
+
 
 void World::playerJoin(UserProfile player, WorldCoord spawn_pos, uint8_t render_distance) {
     auto ent = m_impl->m_registry.create();
@@ -337,6 +336,30 @@ void World::playerJoin(UserProfile player, WorldCoord spawn_pos, uint8_t render_
 const std::unordered_map<UserID, entt::entity>& World::getPlayerEntities() const {
     return m_impl->m_player_entities;
 }
+
+entt::handle World::getPlayer(UserID id) {
+    if (auto it = m_impl->m_player_entities.find(id); it != m_impl->m_player_entities.end()) {
+        return {
+            m_impl->m_registry,
+            it->second
+        };
+    }
+
+    return {};
+}
+
+entt::const_handle World::getPlayer(UserID id) const {
+    if (auto it = m_impl->m_player_entities.find(id); it != m_impl->m_player_entities.end()) {
+        return {
+            m_impl->m_registry,
+            it->second
+        };
+    }
+
+    return {};
+}
+
+
 
 void World::updateChunks() {
     for (auto [_, player, pos, tracking]: m_impl->m_registry.view<PlayerData, Position, ChunkTracking>().each()) {

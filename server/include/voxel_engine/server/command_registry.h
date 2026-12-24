@@ -1,14 +1,13 @@
 #pragma once
 
+#include <entt/entity/handle.hpp>
+#include "voxel_engine/server/entity_components.h"
 #include "voxel_engine/server/world.h"
 #include "voxel_engine/types.h"
-#include <algorithm>
-#include <stdexcept>
 #include <string>
 #include <vector>
 #include <functional>
 #include <unordered_map>
-#include <iostream>
 
 #define COMMAND_PREFIX '/'
 
@@ -19,6 +18,18 @@ struct CommandContext {
     UserID uuid;
     std::function<void(const std::string& message)> error;
     std::function<void(const std::string& message)> log;
+
+    inline entt::handle player() const {
+        return world.getPlayer(uuid);
+    }
+
+    std::optional<WorldCoord> playerPosition() const {
+        if (auto p = player()) {
+            return p.get<Position>().pos;
+        }
+
+        return std::nullopt;
+    }
 };
 
 using CommandHandler = std::function<void(const std::vector<std::string>& args, CommandContext& ctx)>;

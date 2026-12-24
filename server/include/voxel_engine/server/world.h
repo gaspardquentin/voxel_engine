@@ -60,10 +60,12 @@ public:
 
     entt::registry& getRegistry();
     const entt::registry& getRegistry() const;
-    entt::entity spawnEntity(std::string model_name, WorldCoord spawn_pos);
+    entt::handle spawnEntity(std::string model_name, WorldCoord spawn_pos);
 
     void playerJoin(UserProfile player, WorldCoord spawn_pos, uint8_t render_distance);
     const std::unordered_map<UserID, entt::entity>& getPlayerEntities() const;
+    entt::handle getPlayer(UserID id);
+    entt::const_handle getPlayer(UserID id) const;
 
     void updateChunks();
 

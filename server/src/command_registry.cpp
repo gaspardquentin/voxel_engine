@@ -3,7 +3,7 @@
 
 
 void voxeng::server::CommandRegistry::registerCommand(const std::string& name, CommandHandler handler) {
-    m_commands.insert({ name, handler });
+    m_commands[name] = std::move(handler);
 }
 
 
