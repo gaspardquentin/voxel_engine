@@ -234,6 +234,8 @@ int main() {
     });
     */
 
+    server.loadCommandsFromDir(std::filesystem::path(EXAMPLE_SCRIPTS_DIR) / "commands");
+
     /* ===== fps calculation ====== */
     double lastTime = glfwGetTime();
     int frameCount = 0;

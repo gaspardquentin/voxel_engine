@@ -1,4 +1,5 @@
 #include "voxel_engine/server/server.h"
+#include "scripting/lua_engine.h"
 #include "voxel_engine/math_utils.h"
 #include "voxel_engine/message.h"
 #include "voxel_engine/network/client_event.h"
@@ -38,6 +39,7 @@ public:
     network::IServerConnection& m_connection;
     SaveManager m_save_manager;
     Chat m_chat{256};
+    LuaEngine m_lua;
     CommandRegistry m_command_registry;
     std::unique_ptr<World> m_world; //TODO: maybe add multiple worlds support (and portals) or remove world loading logic and set a unique world per server (and the server lifetime linked with the world's one)
     std::unordered_map<UserID, UserProfile> m_connected_users;
@@ -46,6 +48,7 @@ public:
     Impl(network::IServerConnection& connection):
         m_connection(connection) {
         registerDefaultCommands(m_command_registry);
+        m_lua.bindRegisterCommands(m_command_registry);
     }
 
     ~Impl() = default;
@@ -245,6 +248,12 @@ void Server::handleRequest(const network::SendChatRequest& req) {
         {req.user, req.content, std::chrono::system_clock::now()}
     });
 }
+
+
+void Server::loadCommandsFromDir(const std::filesystem::path& dir) {
+    return m_impl->m_lua.loadCommandsFromDir(dir);
+}
+
 
 void Server::saveAndCloseWorld() {
     if (!isWorldLoaded()) return;

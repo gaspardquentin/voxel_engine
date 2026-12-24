@@ -7,6 +7,7 @@
 #include "voxel_engine/user.h"
 #include "voxel_engine/voxel_types.h"
 #include <cstdint>
+#include <filesystem>
 #include <memory>
 #include <thread>
 
@@ -37,6 +38,9 @@ public:
     void handleRequest(const network::JoinWorldRequest& req);
     void handleRequest(const network::ListWorldsRequest& req);
     void handleRequest(const network::SendChatRequest& req);
+
+    // Scripting and commands
+    void loadCommandsFromDir(const std::filesystem::path& dir);
 
     void saveAndCloseWorld();
     bool isWorldLoaded() const;

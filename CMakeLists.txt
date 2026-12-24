@@ -1,6 +1,6 @@
 # VoxelEngine - Minimal Voxel Engine Library
 cmake_minimum_required(VERSION 3.16)
-project(VoxelEngine VERSION 1.0.0 LANGUAGES CXX)
+project(VoxelEngine VERSION 1.0.0 LANGUAGES C CXX)
 
 # =============================================================================
 # CMAKE POLICIES
@@ -105,9 +105,40 @@ FetchContent_Declare(
 )
 FetchContent_MakeAvailable(imgui)
 
+# Lua 5.4 (server-side scripting)
+FetchContent_Declare(
+    lua
+    URL https://www.lua.org/ftp/lua-5.4.7.tar.gz
+)
+FetchContent_MakeAvailable(lua)
+
+# sol2 (C++ bindings for Lua)
+FetchContent_Declare(
+    sol2
+    GIT_REPOSITORY https://github.com/ThePhD/sol2.git
+    GIT_TAG v3.5.0
+    GIT_SHALLOW TRUE
+)
+FetchContent_MakeAvailable(sol2)
+
 # =============================================================================
 # SUBDIRECTORIES
 # =============================================================================
+
+# Lua static library (must be defined before server)
+file(GLOB LUA_SOURCES "${lua_SOURCE_DIR}/src/*.c")
+list(FILTER LUA_SOURCES EXCLUDE REGEX "(lua|luac)\\.c$")
+add_library(lua_static STATIC ${LUA_SOURCES})
+target_include_directories(lua_static SYSTEM PUBLIC "${lua_SOURCE_DIR}/src")
+if(MSVC)
+    target_compile_options(lua_static PRIVATE /w)
+else()
+    target_compile_options(lua_static PRIVATE -w)
+endif()
+if(UNIX)
+    target_compile_definitions(lua_static PRIVATE LUA_USE_POSIX)
+    target_link_libraries(lua_static PUBLIC m)
+endif()
 
 
 # ImGui (must be defined before client, which depends on it)
@@ -151,6 +182,9 @@ if(VOXEL_ENGINE_BUILD_EXAMPLES)
         VoxelEngine::Core
         glfw
         imgui_backends
+    )
+    target_compile_definitions(simple_demo PRIVATE
+        EXAMPLE_SCRIPTS_DIR="${CMAKE_SOURCE_DIR}/examples/simple/scripts"
     )
 
 

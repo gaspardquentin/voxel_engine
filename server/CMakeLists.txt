@@ -21,4 +21,12 @@ target_link_libraries(voxel_server
         VoxelEngine::Core
         ZLIB::ZLIB
         EnTT::EnTT
+    PRIVATE
+        sol2::sol2
+        lua_static
+)
+
+target_compile_definitions(voxel_server
+    PRIVATE
+        SOL_ALL_SAFETIES_ON=1
 )
